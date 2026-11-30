@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useRef, useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   Modal,
   Animated,
 } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import CardMedicamento from '../components/CardMedicamento';
@@ -24,7 +25,7 @@ import {
   salvarMedicamentos,
 } from '../storage/medStorage';
 import { cancelarLembretes, verificarPerdidos } from '../utils/notificacoes';
-import { tocarSomTomei } from '../utils/som';
+import { iniciarAlarme, pararAlarme, tocarSomTomei } from '../utils/som';
 
 type RootStackParamList = {
   HomeTabs: undefined;
@@ -54,8 +55,26 @@ export default function TelaInicial() {
   useFocusEffect(
     useCallback(() => {
       buscarMedicamentos();
+      return () => {
+        pararAlarme();
+      };
     }, [])
   );
+
+  useEffect(() => {
+    const assinatura = Notifications.addNotificationReceivedListener(async () => {
+      const cfg = await carregarConfiguracao();
+      if (cfg.somAtivo) {
+        iniciarAlarme();
+      }
+      buscarMedicamentos();
+    });
+
+    return () => {
+      assinatura.remove();
+      pararAlarme();
+    };
+  }, []);
 
   async function buscarMedicamentos() {
     const [dados, cfg] = await Promise.all([
@@ -64,14 +83,17 @@ export default function TelaInicial() {
     ]);
     setMedicamentos(dados);
     setConfig(cfg);
-    checarPerdidos(dados);
+    checarPerdidos(dados, cfg.somAtivo);
   }
 
-  function checarPerdidos(lista: Medicamento[]) {
+  function checarPerdidos(lista: Medicamento[], somAtivo: boolean) {
     const perdidos = verificarPerdidos(lista);
     if (perdidos.length > 0) {
       setPerdidoAtual(perdidos[0]);
       iniciarShake();
+      if (somAtivo) {
+        iniciarAlarme();
+      }
     }
   }
 
@@ -97,8 +119,13 @@ export default function TelaInicial() {
     setMedicamentos(atualizados);
     await salvarMedicamentos(atualizados);
     const proximos = verificarPerdidos(atualizados);
-    setPerdidoAtual(proximos.length > 0 ? proximos[0] : null);
-    if (proximos.length > 0) iniciarShake();
+    if (proximos.length > 0) {
+      setPerdidoAtual(proximos[0]);
+      iniciarShake();
+    } else {
+      setPerdidoAtual(null);
+      pararAlarme();
+    }
   }
 
   function ignorarPerdido() {
@@ -106,14 +133,20 @@ export default function TelaInicial() {
     const proximos = medicamentos.filter(
       (m) => !m.tomado && m.id !== perdidoAtual.id && verificarPerdidos([m]).length > 0
     );
-    setPerdidoAtual(proximos.length > 0 ? proximos[0] : null);
-    if (proximos.length > 0) iniciarShake();
+    if (proximos.length > 0) {
+      setPerdidoAtual(proximos[0]);
+      iniciarShake();
+    } else {
+      setPerdidoAtual(null);
+      pararAlarme();
+    }
   }
 
   async function toggleTomado(id: string) {
     const alvo = medicamentos.find((m) => m.id === id);
     if (alvo && !alvo.tomado) {
       tocarSomTomei();
+      pararAlarme();
     }
     const atualizados = medicamentos.map((m) => {
       if (m.id === id) {

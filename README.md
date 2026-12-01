@@ -14,9 +14,11 @@ O CuidaMed ajuda no controle diário de medicamentos, evitando esquecimentos e c
 - Marcar e desmarcar medicamento como tomado
 - Tirar foto da caixa do remédio ou receita médica com a câmera
 - Selecionar imagem da galeria do dispositivo
-- Lembretes diários com notificação e alerta sonoro no horário cadastrado
+- Lembretes diários com notificação persistente e alerta sonoro contínuo no horário cadastrado
+- Seletor visual de múltiplos horários (hora e minuto)
+- Aviso automático na tela inicial caso alguma dose tenha passado do horário
 - Card de próxima dose em destaque na tela inicial
-- Tela de configurações (perfil do paciente, som, antecedência do aviso, teste de alerta e reiniciar doses do dia)
+- Tela de configurações (perfil do paciente, notificações, som, antecedência do aviso, reiniciar doses do dia e limpar tudo)
 - Busca por nome ou dosagem
 - Filtros rápidos (Todos, Pendentes, Tomados)
 - Barra de progresso de doses tomadas
@@ -49,7 +51,9 @@ Primeiro, tenha o Node.js e o Expo CLI instalados.
 - react-native (core do projeto)
 - expo (plataforma de desenvolvimento)
 - expo-image-picker (câmera e galeria)
-- expo-notifications (notificações locais e alerta sonoro)
+- expo-notifications (notificações locais agendadas)
+- expo-audio (reprodução de som de alarme contínuo)
+- expo-haptics (feedback tátil ao confirmar dose)
 - @react-native-async-storage/async-storage (persistência local)
 - react-native-svg (ícones vetoriais em SVG)
 - @react-navigation/native (navegação)
